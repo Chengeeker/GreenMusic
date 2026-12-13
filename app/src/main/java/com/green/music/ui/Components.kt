@@ -206,7 +206,6 @@ internal fun coverImageUrl(value: String): String {
                 actions()
                 Spacer(Modifier.width(4.dp))
             }
-            HorizontalDivider(thickness=.5.dp,color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.24f))
         }
         CompositionLocalProvider(LocalBackdrop provides backdrop) { overlay() }
     }
