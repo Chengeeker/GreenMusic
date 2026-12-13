@@ -1,7 +1,7 @@
 name: Build Android ARM64
 on:
   push:
-    branches: [codex/preview-lucent-headers]
+    branches: [codex/preview-lucent-headers, codex/preview-lucent-menus]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
         with:
           packages: 'platforms;android-36 build-tools;36.0.0'
       - name: Check Compose versions and build release
-        run: bash ./gradlew --no-daemon :app:verifyComposeAlignment :app:lintVitalRelease :app:assembleRelease
+        run: bash ./gradlew --no-daemon :app:verifyComposeAlignment :app:testDebugUnitTest --tests '*MusicMenuGlassTest' --tests '*UnifiedGlassChoiceTest' --tests '*SyncedNavigationGlassTest' :app:lintVitalRelease :app:assembleRelease
       - name: Stage unsigned ARM64 build
         working-directory: app/build/outputs/apk/release
         run: |

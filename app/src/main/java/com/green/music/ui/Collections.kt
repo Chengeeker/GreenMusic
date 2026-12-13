@@ -54,7 +54,7 @@ import kotlinx.coroutines.*
         }finally{writing=false}}
     }
     fun menu() {
-        ui.sheet={Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        ui.showSheet(musicMenu=true){Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             if(list?.editable==true){
                 ListRow("重命名歌单",icon=Icons.Outlined.Edit,trailing={}){action("rename")}
                 ListRow("删除歌单",icon=Icons.Rounded.DeleteOutline,trailing={}){action("delete")}
@@ -164,7 +164,7 @@ import kotlinx.coroutines.*
 }
 
 fun songActions(ui: Ui, song: Song, list: MusicList?=null, onQuality:(()->Unit)?=null, onSpeed:(()->Unit)?=null, changed: ()->Unit={}) {
-    ui.showSheet(1f){Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+    ui.showSheet(1f,musicMenu=true){Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
         ListRow(song.name,song.artistNames,enabled=false,leading={Cover(song.cover)})
         if(onQuality!=null)ListRow("播放音质",icon=Icons.Outlined.HighQuality,trailing={}){ui.sheet=null;onQuality()}
         if(onSpeed!=null)ListRow("播放速度",icon=Icons.Rounded.Speed,trailing={}){ui.sheet=null;onSpeed()}

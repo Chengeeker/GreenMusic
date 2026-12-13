@@ -83,10 +83,14 @@ class Ui(val app: MusicApplication, val activity: androidx.activity.ComponentAct
     var backProgress by mutableFloatStateOf(0f)
     var sheetHeight by mutableFloatStateOf(9f/16f)
     private var sheetContent by mutableStateOf<(@Composable ()->Unit)?>(null)
+    var sheetIsMusicMenu by mutableStateOf(false)
+        private set
     var sheet: (@Composable ()->Unit)?
         get()=sheetContent
-        set(value){sheetHeight=9f/16f;sheetContent=value}
-    fun showSheet(height:Float=9f/16f,content:@Composable ()->Unit){sheet=content;sheetHeight=height}
+        set(value){sheetHeight=9f/16f;sheetIsMusicMenu=false;sheetContent=value}
+    fun showSheet(height:Float=9f/16f,musicMenu:Boolean=false,content:@Composable ()->Unit){
+        sheet=content;sheetHeight=height;sheetIsMusicMenu=musicMenu
+    }
     var dialog by mutableStateOf<(@Composable ()->Unit)?>(null)
     var toast by mutableStateOf<String?>(null)
     private var toastJob: Job?=null
@@ -150,8 +154,9 @@ val LocalUi = staticCompositionLocalOf<Ui> { error("GreenMusic UI not initialize
     GreenMusicTheme(app.settings) {
         val dark=LocalReviewColors.current.dark
         SideEffect{androidx.core.view.WindowCompat.getInsetsController(activity.window,activity.window.decorView).apply{isAppearanceLightStatusBars=!dark;isAppearanceLightNavigationBars=!dark}}
-        CompositionLocalProvider(LocalUi provides ui, LocalRippleConfiguration provides null) {
-            Surface(color=LocalReviewColors.current.background,contentColor=MaterialTheme.colorScheme.onSurface,modifier=Modifier.fillMaxSize()) {
+        val menuHost = remember { MusicMenuHost() }
+        CompositionLocalProvider(LocalUi provides ui, LocalRippleConfiguration provides null, LocalMusicMenuHost provides menuHost) {
+            Surface(color=LocalReviewColors.current.background,contentColor=MaterialTheme.colorScheme.onSurface,modifier=Modifier.fillMaxSize().then(menuHost.capture)) {
                 BackHandler(ui.sheet!=null || ui.dialog!=null){ui.back()}
                 PredictiveBackHandler(ui.stack.size>1&&ui.sheet==null&&ui.dialog==null){events->
                     ui.backScreen=ui.stack.last().id
@@ -297,10 +302,12 @@ private class RetainedRoute(val screen:Screen) {
     val height=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
     val bottom=WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val maximum=if(ui.sheetHeight==9f/16f||ui.sheetHeight==1f)height*ui.sheetHeight-48.dp else height*ui.sheetHeight+bottom
-    ModalBottomSheet(onDismissRequest={ui.sheet=null},sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),
-        containerColor=if(MaterialTheme.colorScheme.surface==Color.Black)Color(0xFF141414)else MaterialTheme.colorScheme.surfaceContainerLow,
-        scrimColor=Color.Black.copy(alpha=.54f),shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp),
-        dragHandle={Box(Modifier.fillMaxWidth().height(48.dp),contentAlignment=Alignment.Center){Box(Modifier.size(38.dp,4.5.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.4f),RoundedCornerShape(50)))}}) {
+    val prefs = ui.app.settings
+    MusicBottomSheet(
+        onDismissRequest = { ui.sheet = null },
+        solid = if (MaterialTheme.colorScheme.surface == Color.Black) Color(0xFF141414) else MaterialTheme.colorScheme.surfaceContainerLow,
+        translucent = if (ui.sheetIsMusicMenu && prefs.bool("liquidGlass")) prefs.bool("translucentNavigationGlass") else null,
+    ) {
         Box(Modifier.heightIn(max=maximum.coerceAtLeast(0.dp))){content()}
     }
 }

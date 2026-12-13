@@ -81,7 +81,7 @@ import com.green.music.data.*
             onCommit = { value -> ui.run { p.putAll(mapOf("fontWeightDelta" to value, "customFontWeight" to true)) } })
         Spacer(Modifier.height(16.dp));FontSizeSetting(p.float("appTextScale")) { value -> ui.run { p.put("appTextScale", value) } }
         Spacer(Modifier.height(16.dp));AppearanceSection("底部导航") {ToggleRow("使用悬浮底栏","居中显示悬浮式导航栏",p.bool("floatingNav",true),icon=Icons.Rounded.Dock,iconTint=MaterialTheme.colorScheme.primary){ui.run{p.put("floatingNav",it)}}}
-        Spacer(Modifier.height(16.dp));AppearanceSection("显示效果") {ToggleRow("使用液态玻璃效果","控制悬浮底栏和迷你播放器的玻璃材质",p.bool("liquidGlass"),icon=Icons.Rounded.BlurOn,iconTint=MaterialTheme.colorScheme.primary){ui.run{p.put("liquidGlass",it)}}
+        Spacer(Modifier.height(16.dp));AppearanceSection("显示效果") {ToggleRow("使用液态玻璃效果","用于悬浮底栏、迷你播放器和更多操作菜单",p.bool("liquidGlass"),icon=Icons.Rounded.BlurOn,iconTint=MaterialTheme.colorScheme.primary){ui.run{p.put("liquidGlass",it)}}
             if(p.bool("liquidGlass")) NavigationGlassChoice(p.bool("translucentNavigationGlass", false), hapticsEnabled = p.bool("haptics", true)) { value -> ui.run { p.put("translucentNavigationGlass", value) } }
         }
         Spacer(Modifier.height(16.dp));AppearanceSection("屏幕显示") {PreferenceRow("屏幕帧率设置",displayModeLabel(p.int("screenRefreshRateMode")),Icons.Rounded.Speed){ui.go(Screen("refreshRate"))}}
