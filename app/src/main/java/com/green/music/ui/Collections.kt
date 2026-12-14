@@ -147,7 +147,7 @@ import kotlinx.coroutines.*
     }
     LaunchedEffect(hot){load(true)};DisposableEffect(Unit){onDispose{job?.cancel()}}
     LaunchedEffect(scroll){snapshotFlow {Triple(scroll.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0,scroll.layoutInfo.totalItemsCount,busy)}.collect {(last,count,_)->if(count>2&&last>=count-4&&!busy&&error==null)load()}}
-    MusicPage("歌曲评论"){insets->Box(Modifier.fillMaxSize()) {LazyColumn(state=scroll,contentPadding=PaddingValues(top=insets.calculateTopPadding()+16.dp,bottom=insets.calculateBottomPadding())){
+    MusicPage("歌曲评论"){insets->Box(Modifier.fillMaxSize()) {LazyColumn(Modifier.smoothFeedTail(scroll),state=scroll,contentPadding=PaddingValues(top=insets.calculateTopPadding()+16.dp,bottom=insets.calculateBottomPadding())){
         item{Column(Modifier.padding(horizontal=16.dp)){Text(song.name,style=MaterialTheme.typography.headlineSmall);Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(!hot,hapticClick({if(hot)hot=false}),label={Text("最新评论 · $total")},leadingIcon=if(!hot)({Icon(Icons.Rounded.Check,null,Modifier.size(18.dp))})else null);FilterChip(hot,hapticClick({if(!hot)hot=true}),label={Text("热门评论")},leadingIcon=if(hot)({Icon(Icons.Rounded.Check,null,Modifier.size(18.dp))})else null)};Spacer(Modifier.height(12.dp))}}
         items(entries){entry->Row(Modifier.padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.Top){
