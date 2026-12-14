@@ -132,7 +132,7 @@ import kotlinx.coroutines.*
     val ui=LocalUi.current;val scope=rememberCoroutineScope();var hot by remember{mutableStateOf(false)}
     var entries by remember{mutableStateOf<List<Json>>(emptyList())};var cursor by remember{mutableStateOf<Json?>(null)};var total by remember{mutableIntStateOf(0)}
     var more by remember{mutableStateOf(true)};var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf<String?>(null)}
-    var epoch by remember {mutableIntStateOf(0)};var job by remember {mutableStateOf<Job?>(null)};val scroll=rememberLazyListState()
+    var epoch by remember {mutableIntStateOf(0)};var job by remember {mutableStateOf<Job?>(null)};val scroll=rememberLucentListState()
     fun load(reset:Boolean=false) {
         if(!reset&&(busy||!more))return
         if(reset){job?.cancel();epoch++;entries=emptyList();cursor=null;more=true}
