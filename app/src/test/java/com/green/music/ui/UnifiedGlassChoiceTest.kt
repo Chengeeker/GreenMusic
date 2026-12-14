@@ -116,12 +116,23 @@ class UnifiedGlassChoiceTest {
         fun open() = compose.onNodeWithTag("glass-choice-entry").performClick()
         open()
         compose.onNodeWithTag("glass-choice-row-custom").performScrollTo().performClick()
-        compose.onNodeWithTag("glass-value-模糊").assertTextEquals("1 px").performScrollTo().performClick()
-        val input = compose.onNodeWithTag("glass-input")
-        input.performTextReplacement("2.25")
-        compose.onNodeWithText("确定").assertIsNotEnabled()
-        input.performTextReplacement("0")
-        compose.onNodeWithText("确定").performClick()
+        // Advance focus and cursor frames explicitly while the keyboard dialog is open.
+        val blur = compose.onNodeWithTag("glass-value-模糊").assertTextEquals("1 px").performScrollTo()
+        compose.mainClock.autoAdvance = false
+        try {
+            blur.performClick()
+            compose.mainClock.advanceTimeBy(500)
+            val input = compose.onNodeWithTag("glass-input")
+            input.performTextReplacement("2.25")
+            compose.mainClock.advanceTimeBy(200)
+            compose.onNodeWithText("确定").assertIsNotEnabled()
+            input.performTextReplacement("0")
+            compose.mainClock.advanceTimeBy(200)
+            compose.onNodeWithText("确定").assertIsEnabled().performClick()
+            compose.mainClock.advanceTimeBy(500)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         compose.onNodeWithTag("glass-value-模糊").assertTextEquals("0 px")
         compose.onNodeWithTag("glass-value-高光").assertTextEquals("80%")
         compose.onNodeWithContentDescription("返回").performClick()
