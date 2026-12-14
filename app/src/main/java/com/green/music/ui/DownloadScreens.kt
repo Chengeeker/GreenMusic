@@ -11,7 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import dev.chengeeker.refresh.ReadingRefresh
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,9 +61,14 @@ import kotlinx.coroutines.CancellationException
     val ui=LocalUi.current; val d=ui.app.downloads; val session by ui.app.auth.session.collectAsState(); val revision by d.revision.collectAsState()
     var refresh by remember {mutableIntStateOf(0)}; var loading by remember {mutableStateOf(true)}; var error by remember {mutableStateOf<String?>(null)}
     var entries by remember {mutableStateOf(emptyList<DownloadedSong>())}; var busy by remember {mutableStateOf(false)}
-    LaunchedEffect(session?.id,revision,refresh) {loading=true;error=null;try {entries=d.entries(session?.id ?: "anonymous")}catch(e:CancellationException){throw e}catch(e:Exception){error=e.message}finally {loading=false}}
+    LaunchedEffect(session?.id,revision,refresh) {loading=true;error=null;try {entries=d.entries(session?.id ?: "anonymous")}catch(e:CancellationException){throw e}catch(e:Exception){error=e.message ?: "加载失败"}finally {loading=false}}
     MusicPage("下载歌曲") { padding -> Box(Modifier.fillMaxSize()) {
-        PullToRefreshBox(loading,{refresh++}) {LazyColumn(contentPadding=PaddingValues(start=16.dp,end=16.dp,top=padding.calculateTopPadding()+16.dp,bottom=padding.calculateBottomPadding()+24.dp)) {
+        ReadingRefresh(
+            isRefreshing = loading, onRefresh = hapticClick { refresh++ },
+            modifier = Modifier.fillMaxSize(), topInset = padding.calculateTopPadding(),
+            failed = error != null, enabled = LocalPageActive.current && !loading && !busy,
+            resetKey = session?.id,
+        ) {LazyColumn(contentPadding=PaddingValues(start=16.dp,end=16.dp,top=padding.calculateTopPadding()+16.dp,bottom=padding.calculateBottomPadding()+24.dp)) {
             item {SectionCard {
                 PreferenceRow("${entries.size} 首 · ${downloadSize(entries.sumOf {it.bytes})}","仅当前账号可见，支持断网播放；文件位置以下载时设置为准。",Icons.Rounded.DownloadDone,enabled=false)
                 SectionDivider();PreferenceRow("下载设置","下载音质、保存位置、歌曲标签与 LRC 歌词",Icons.Rounded.Tune){ui.go(Screen("downloadSettings"))}

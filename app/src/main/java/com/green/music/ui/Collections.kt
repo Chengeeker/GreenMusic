@@ -9,7 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import dev.chengeeker.refresh.ReadingRefresh
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +65,11 @@ import kotlinx.coroutines.*
     }
     MusicPage(title,actions={if(list?.editable==true||list?.saved==true||album!=null)ActionIcon(Icons.Rounded.MoreHoriz,"歌单操作",!writing,action=::menu)}) {insets->
         Box(Modifier.fillMaxSize()) {
-            PullToRefreshBox(busy,{load(true)}) {
+            ReadingRefresh(
+                isRefreshing = busy && screen.nextOffset == 0, onRefresh = hapticClick { load(true) },
+                modifier = Modifier.fillMaxSize(), topInset = insets.calculateTopPadding(),
+                failed = error != null, enabled = LocalPageActive.current && !busy && !writing,
+            ) {
                 LazyColumn(state=scroll,contentPadding=PaddingValues(top=insets.calculateTopPadding()+16.dp,bottom=insets.calculateBottomPadding())) {
                     item {Column(Modifier.padding(horizontal=16.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically){Cover(list?.cover ?: album?.cover ?: (screen.data as? Artist)?.cover.orEmpty(),104.dp,22.dp);Spacer(Modifier.width(20.dp));Column(Modifier.weight(1f)){
@@ -93,8 +97,20 @@ import kotlinx.coroutines.*
 }
 @Composable fun ChartsScreen() {
     val ui=LocalUi.current;var lists by remember{mutableStateOf<List<MusicList>?>(null)};var error by remember{mutableStateOf<String?>(null)};var retry by remember{mutableIntStateOf(0)}
-    LaunchedEffect(retry){error=null;try{lists=ui.app.api.charts()}catch(e:CancellationException){throw e}catch(e:Exception){error=e.message}}
-    MusicPage("排行榜"){insets->PullToRefreshBox(false,{retry++},Modifier.fillMaxSize()) {
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(retry) {
+        loading = true
+        error = null
+        try { lists = ui.app.api.charts() }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { error = e.message ?: "加载失败" }
+        finally { loading = false }
+    }
+    MusicPage("排行榜"){insets->ReadingRefresh(
+        isRefreshing = loading, onRefresh = hapticClick { retry++ },
+        modifier = Modifier.fillMaxSize(), topInset = insets.calculateTopPadding(),
+        failed = error != null, enabled = LocalPageActive.current && !loading,
+    ) {
         when {
             error!=null->Box(Modifier.fillMaxSize().padding(insets),contentAlignment=Alignment.Center){ErrorPanel(error!!){retry++}}
             lists==null->Box(Modifier.fillMaxSize().padding(insets),contentAlignment=Alignment.Center){Loading()}

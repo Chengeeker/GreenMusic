@@ -12,7 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import dev.chengeeker.refresh.ReadingRefresh
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.green.music.data.*
@@ -64,8 +65,9 @@ import kotlinx.coroutines.*
                 LaunchedEffect(index) {position.animateTo(if(tab==index)0f else if(tab<index)-1f else 1f,tween(if(reduced)0 else 260,easing=CubicBezierEasing(.215f,.61f,.355f,1f)))}
                 Box(Modifier.fillMaxSize().graphicsLayer {translationX=position.value*width}.then(if(tab!=index)Modifier.clearAndSetSemantics {}else Modifier)) {
                     PageLifecycle(parentActive&&tab==index) {
-                        val padding=PaddingValues(top=insets.calculateTopPadding()+16.dp,bottom=(if(floating)bottomHeight else insets.calculateBottomPadding())+16.dp)
-                        when(tab){0->DiscoverScreen(padding);1->SearchScreen(padding);else->LibraryScreen(padding)}
+                        val topInset = insets.calculateTopPadding()
+                        val padding=PaddingValues(top=topInset+16.dp,bottom=(if(floating)bottomHeight else insets.calculateBottomPadding())+16.dp)
+                        when(tab){0->DiscoverScreen(padding, topInset);1->SearchScreen(padding);else->LibraryScreen(padding, topInset)}
                     }
                 }
             }}
@@ -120,7 +122,7 @@ import kotlinx.coroutines.*
         }
     }
 }
-@Composable fun DiscoverScreen(padding: PaddingValues) {
+@Composable fun DiscoverScreen(padding: PaddingValues, topInset: Dp) {
     val ui=LocalUi.current; val session by ui.app.auth.session.collectAsState(); val scope=rememberCoroutineScope();val playback by ui.app.playback.state.collectAsState()
     var featured by remember {mutableStateOf<List<MusicList>?>(null)};var personal by remember {mutableStateOf<List<MusicList>?>(null)}
     var error by remember {mutableStateOf<String?>(null)};var personalError by remember {mutableStateOf<String?>(null)}
@@ -129,7 +131,14 @@ import kotlinx.coroutines.*
     LaunchedEffect(generation) { refreshing=true;error=null;try {featured=ui.app.api.featured()}catch(e:CancellationException){throw e}catch(e:Exception){error=e.message ?: "加载失败"}finally{refreshing=false} }
     LaunchedEffect(session?.id,generation) {personal=null;personalError=null;if(session!=null)try{personal=ui.app.api.recommended()}catch(e:CancellationException){throw e}catch(e:Exception){personalError=e.message ?: "加载失败"} }
     LaunchedEffect(session?.id,generation) {shelves=null;shelfError=null;if(session!=null)try{shelves=ui.app.api.songShelves()}catch(e:CancellationException){throw e}catch(e:Exception){shelfError=e.message ?: "加载失败"}}
-    PullToRefreshBox(refreshing,{generation++},Modifier.fillMaxSize()) {
+    val loading = refreshing || (session != null &&
+        ((personal == null && personalError == null) || (shelves == null && shelfError == null)))
+    ReadingRefresh(
+        isRefreshing = loading, onRefresh = hapticClick { generation++ },
+        modifier = Modifier.fillMaxSize(), topInset = topInset,
+        failed = error != null || (session != null && (personalError != null || shelfError != null)),
+        enabled = LocalPageActive.current && !loading, resetKey = session?.id,
+    ) {
         LazyColumn(contentPadding=padding) {
             item {Column(Modifier.padding(horizontal=16.dp)) {
                 Text("今天，听点什么",style=MaterialTheme.typography.headlineMedium);Spacer(Modifier.height(8.dp))
@@ -161,7 +170,7 @@ import kotlinx.coroutines.*
         }
     }
 }
-@Composable fun LibraryScreen(padding: PaddingValues) {
+@Composable fun LibraryScreen(padding: PaddingValues, topInset: Dp) {
     val ui=LocalUi.current;val session by ui.app.auth.session.collectAsState()
     var saved by rememberSaveable {mutableStateOf(false)};var generation by remember {mutableIntStateOf(0)}
     var lists by remember {mutableStateOf<List<MusicList>>(emptyList())};var error by remember {mutableStateOf<String?>(null)}
@@ -189,7 +198,11 @@ import kotlinx.coroutines.*
     }
     LaunchedEffect(session?.id,saved,generation){if(session!=null)load(true) else {epoch++;lists=emptyList();more=false;busy=false}}
     LaunchedEffect(scroll){snapshotFlow{Triple(scroll.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0,scroll.layoutInfo.totalItemsCount,busy)}.collect{(last,count,_)->if(count>2&&last>=count-4&&!busy&&more&&error==null&&session!=null)load()}}
-    PullToRefreshBox(busy,{generation++},Modifier.fillMaxSize()) {
+    ReadingRefresh(
+        isRefreshing = busy && offset == 0, onRefresh = hapticClick { generation++ },
+        modifier = Modifier.fillMaxSize(), topInset = topInset, failed = error != null,
+        enabled = pageActive && session != null && !busy, resetKey = session?.id to saved,
+    ) {
         LazyColumn(state=scroll,contentPadding=padding) {
             item { Column(Modifier.padding(horizontal=16.dp)) {
                 SectionCard { PreferenceRow(session?.nickname ?: "登录 QQ 音乐",session?.let{"${if(it.loginType==1)"微信" else "QQ"}账号 · ${it.id}"} ?: "同步歌单与收藏",leading={if(!session?.avatar.isNullOrEmpty())Cover(session!!.avatar,48.dp,24.dp)else Icon(Icons.Outlined.AccountCircle,null,Modifier.size(40.dp))}) {

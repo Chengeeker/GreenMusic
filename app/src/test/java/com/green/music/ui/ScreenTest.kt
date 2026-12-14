@@ -644,6 +644,50 @@ class ScreenTest {
         rule.runOnIdle {assertEquals(.75f,ui.sheetHeight)}
         screenshot("visual35-download-quality")
     }
+    @Test fun collectionPullWaitsForPageAndCannotDuplicateRefresh() {
+        val paging = CompletableDeferred<Unit>()
+        val refresh = CompletableDeferred<Unit>()
+        val offsets = mutableListOf<Int>()
+        val screen = Screen("songs", "分页歌单", loader = { offset ->
+            offsets.add(offset)
+            if (offset == 1) {
+                paging.await()
+                Page(emptyList(), 1, false)
+            } else {
+                refresh.await()
+                Page(listOf(song), 1, false)
+            }
+        }).apply {
+            loaded = true
+            songs = listOf(song)
+            nextOffset = 1
+            more = true
+        }
+        fixture { SongsScreen(screen) }
+        fun pull() {
+            rule.onNode(hasScrollToIndexAction()).performTouchInput {
+                swipeDown(startY = height * .25f, endY = height * .8f, durationMillis = 320)
+            }
+            rule.waitForIdle()
+        }
+        rule.runOnIdle { assertEquals(listOf(1), offsets) }
+        pull()
+        rule.runOnIdle {
+            assertEquals(listOf(1), offsets)
+            paging.complete(Unit)
+        }
+        rule.waitForIdle()
+        pull()
+        rule.runOnIdle { assertEquals(listOf(1, 0), offsets) }
+        pull()
+        rule.runOnIdle {
+            assertEquals(listOf(1, 0), offsets)
+            refresh.complete(Unit)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText(song.name).assertIsDisplayed()
+    }
+
     @Test fun collectionPlacesBatchDownloadToTheRightOfPlayAll() {
         fixture {SongsScreen(remember{Screen("songs","本地测试歌单",loader={Page(listOf(song),1,false)})})}
         rule.waitUntil(5000){rule.onAllNodesWithText(song.name).fetchSemanticsNodes().isNotEmpty()}
