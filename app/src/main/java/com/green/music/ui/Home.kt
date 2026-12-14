@@ -137,7 +137,7 @@ import kotlinx.coroutines.*
         isRefreshing = loading, onRefresh = hapticClick { generation++ },
         modifier = Modifier.fillMaxSize(), topInset = topInset,
         failed = error != null || (session != null && (personalError != null || shelfError != null)),
-        enabled = LocalPageActive.current && !loading, resetKey = session?.id,
+        enabled = LocalPageActive.current && !loading, resetKey = LocalPageActive.current to session?.id,
     ) {
         LazyColumn(contentPadding=padding) {
             item {Column(Modifier.padding(horizontal=16.dp)) {
@@ -159,7 +159,7 @@ import kotlinx.coroutines.*
                 if(shelfError!=null)item {ErrorPanel(shelfError!!){generation++}} else if(shelves==null)item {Loading()} else shelves!!.forEach {shelf->
                     item {Row(Modifier.padding(start=20.dp,end=16.dp,top=8.dp,bottom=8.dp),verticalAlignment=Alignment.CenterVertically){Text(shelf.title,Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);ActionIcon(Icons.Rounded.PlayCircleOutline,"播放${shelf.title}"){ui.run {ui.app.playback.playSongs(shelf.songs)}}}}
                     itemsIndexed(shelf.songs.take(5)){i,song->SongRow(song,selected=playback.current?.id==song.id,more={songActions(ui,song)}){ui.run {ui.app.playback.playSongs(shelf.songs,i)}}}
-                    item {Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.CenterEnd){TextButton(hapticClick({ui.songs(shelf.title,shelf.songs)})){Text("查看全部")}}}
+                    item {Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.CenterEnd){TextButton(hapticClick({ui.songs(shelf)})){Text("查看全部")}}}
                 }
                 item { Text("为你推荐",Modifier.padding(start=20.dp,top=20.dp,end=16.dp,bottom=16.dp),style=MaterialTheme.typography.titleLarge) }
                 item { when {personalError!=null->ErrorPanel(personalError!!){generation++};personal==null->Loading();personal!!.isEmpty()->EmptyPanel("QQ 音乐暂未返回个性化歌单");else->PlaylistRows(personal!!)} }
@@ -201,7 +201,7 @@ import kotlinx.coroutines.*
     ReadingRefresh(
         isRefreshing = busy && offset == 0, onRefresh = hapticClick { generation++ },
         modifier = Modifier.fillMaxSize(), topInset = topInset, failed = error != null,
-        enabled = pageActive && session != null && !busy, resetKey = session?.id to saved,
+        enabled = pageActive && session != null && !busy, resetKey = Triple(pageActive, session?.id, saved),
     ) {
         LazyColumn(state=scroll,contentPadding=padding) {
             item { Column(Modifier.padding(horizontal=16.dp)) {
@@ -211,7 +211,7 @@ import kotlinx.coroutines.*
                 restoreError?.let {Text(it,Modifier.padding(top=12.dp),color=MaterialTheme.colorScheme.error)}
                 Spacer(Modifier.height(24.dp));SectionCard {
                     PreferenceRow("下载歌曲",icon=Icons.Outlined.Download){ui.go(Screen("downloads"))};SectionDivider()
-                    PreferenceRow("最近播放",icon=Icons.Rounded.History){ui.songs("最近播放",ui.app.playback.savedSongs("history"))}
+                    PreferenceRow("最近播放",icon=Icons.Rounded.History){ui.recentSongs()}
                     if(session!=null) {
                         SectionDivider();PreferenceRow("收藏专辑",icon=Icons.Outlined.Album){ui.go(Screen("albums","收藏专辑",false))}
                         SectionDivider();PreferenceRow("已购单曲",icon=Icons.Outlined.MusicNote){ui.go(Screen("songs","已购单曲",loader={ val p=ui.app.api.purchasedPage(false,it);Page(p.items.songs(),p.nextOffset,p.more) }))}

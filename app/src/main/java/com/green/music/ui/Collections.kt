@@ -68,7 +68,9 @@ import kotlinx.coroutines.*
             ReadingRefresh(
                 isRefreshing = busy && screen.nextOffset == 0, onRefresh = hapticClick { load(true) },
                 modifier = Modifier.fillMaxSize(), topInset = insets.calculateTopPadding(),
-                failed = error != null, enabled = LocalPageActive.current && !busy && !writing,
+                failed = error != null,
+                enabled = LocalPageActive.current && screen.data !is SongShelf && !busy && !writing,
+                resetKey = LocalPageActive.current to screen.id,
             ) {
                 LazyColumn(state=scroll,contentPadding=PaddingValues(top=insets.calculateTopPadding()+16.dp,bottom=insets.calculateBottomPadding())) {
                     item {Column(Modifier.padding(horizontal=16.dp)) {
@@ -110,6 +112,7 @@ import kotlinx.coroutines.*
         isRefreshing = loading, onRefresh = hapticClick { retry++ },
         modifier = Modifier.fillMaxSize(), topInset = insets.calculateTopPadding(),
         failed = error != null, enabled = LocalPageActive.current && !loading,
+        resetKey = LocalPageActive.current,
     ) {
         when {
             error!=null->Box(Modifier.fillMaxSize().padding(insets),contentAlignment=Alignment.Center){ErrorPanel(error!!){retry++}}

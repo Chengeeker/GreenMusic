@@ -67,7 +67,7 @@ import kotlinx.coroutines.CancellationException
             isRefreshing = loading, onRefresh = hapticClick { refresh++ },
             modifier = Modifier.fillMaxSize(), topInset = padding.calculateTopPadding(),
             failed = error != null, enabled = LocalPageActive.current && !loading && !busy,
-            resetKey = session?.id,
+            resetKey = LocalPageActive.current to session?.id,
         ) {LazyColumn(contentPadding=PaddingValues(start=16.dp,end=16.dp,top=padding.calculateTopPadding()+16.dp,bottom=padding.calculateBottomPadding()+24.dp)) {
             item {SectionCard {
                 PreferenceRow("${entries.size} 首 · ${downloadSize(entries.sumOf {it.bytes})}","仅当前账号可见，支持断网播放；文件位置以下载时设置为准。",Icons.Rounded.DownloadDone,enabled=false)

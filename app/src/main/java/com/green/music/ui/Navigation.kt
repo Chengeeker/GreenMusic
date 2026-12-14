@@ -126,7 +126,13 @@ class Ui(val app: MusicApplication, val activity: androidx.activity.ComponentAct
     }
     fun playlist(list: MusicList) = go(Screen("songs",list.name,list) {app.api.playlistPage(list,it)})
     fun album(album: Album) = go(Screen("songs",album.name,album) {offset-> val songs=if(offset==0)app.api.albumSongs(album) else emptyList();Page(songs,songs.size,false)})
-    fun songs(title: String, songs: List<Song>) = go(Screen("songs",title,loader={Page(songs,songs.size,false)}))
+    fun songs(shelf: SongShelf) = go(Screen("songs", shelf.title, shelf) {
+        Page(shelf.songs, shelf.songs.size, false)
+    })
+    fun recentSongs() = go(Screen("songs", "最近播放") {
+        val history = app.playback.savedSongs("history")
+        Page(history, history.size, false)
+    })
 }
 val LocalUi = staticCompositionLocalOf<Ui> { error("GreenMusic UI not initialized") }
 
