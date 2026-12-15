@@ -255,38 +255,60 @@ import kotlin.math.*
 @Composable fun PlayerScreen() {
     val ui=LocalUi.current;val p=ui.app.playback;val state by p.state.collectAsState();val song=state.current
     var lyrics by rememberSaveable {mutableStateOf(false)}
-    SideEffect { if (lyrics) ui.playerEnd.remove("artwork") }
-    BackHandler(lyrics&&LocalPageActive.current){lyrics=false}
     val base=MaterialTheme.colorScheme;val pure=base.surface==Color.Black;val dark=LocalReviewColors.current.dark
     var seed by remember(song?.cover){mutableStateOf<Int?>(null)};val scope=rememberCoroutineScope()
     val c=remember(seed,dark,base,pure){seed?.let {artworkScheme(it,dark).let {scheme->if(pure)scheme.copy(surface=Color.Black)else scheme}} ?: base}
-    MaterialTheme(colorScheme=c) {CompositionLocalProvider(LocalContentColor provides c.onSurface,LocalTextStyle provides MaterialTheme.typography.bodyMedium){Box(Modifier.fillMaxSize().background(Brush.verticalGradient(if(pure)listOf(Color.Black,Color.Black)else listOf(c.primaryContainer.copy(alpha=.42f).compositeOver(c.surface),c.surface))).systemBarsPadding()) {
-        if(song==null)EmptyPanel("选择一首歌曲开始聆听") else Column(Modifier.fillMaxSize().graphicsLayer {
-            alpha=ui.playerFlight?.detailOpacity ?: 1f
-        }) {
+    MaterialTheme(colorScheme=c) {CompositionLocalProvider(LocalContentColor provides c.onSurface,LocalTextStyle provides MaterialTheme.typography.bodyMedium){BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(if(pure)listOf(Color.Black,Color.Black)else listOf(c.primaryContainer.copy(alpha=.42f).compositeOver(c.surface),c.surface))).safeDrawingPadding()) {
+        val dual = useLandscapePlayer(maxWidth, maxHeight)
+        SideEffect { if (!dual && lyrics) ui.playerEnd.remove("artwork") }
+        BackHandler(!dual && lyrics && LocalPageActive.current) { lyrics = false }
+        val content = Modifier.fillMaxSize().graphicsLayer { alpha = ui.playerFlight?.detailOpacity ?: 1f }
+        val tint: (android.graphics.Bitmap) -> Unit = { bitmap ->
+            if (seed == null) scope.launch {
+                try { seed = artworkSeed(bitmap) }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) {}
+            }
+        }
+        if (song == null) EmptyPanel("选择一首歌曲开始聆听")
+        else if (dual) LandscapePlayer(
+            artwork = { size -> Cover(song.cover, size, minOf(28.dp, size / 4), Modifier.playerHero("artwork", true), tint) },
+            title = { compact ->
+                Column(Modifier.fillMaxWidth()) {
+                    Text(song.name, modifier = Modifier.playerHero("title", true), fontSize = if (compact) 18.sp else 24.sp,
+                        lineHeight = if (compact) 22.sp else 29.sp, fontWeight = FontWeight.Bold,
+                        maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                    Text(song.artistNames, style = MaterialTheme.typography.bodyMedium,
+                        color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            },
+            transport = { PlayerControls(song, lyrics = false, toggleLyrics = null) },
+            lyrics = { SyncedLyrics(song) },
+            modifier = content,
+        )
+        else Column(content) {
             Column(Modifier.fillMaxWidth().padding(start=24.dp,end=24.dp,top=28.dp,bottom=12.dp)) {
                 Text(song.name,modifier=Modifier.playerHero("title",true),fontSize=24.sp,lineHeight=28.8.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp));Text(song.artistNames,style=MaterialTheme.typography.bodyMedium,color=c.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
             }
             BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=24.dp)) {
-                val wide=maxWidth>=600.dp;val height=maxHeight
+                val height=maxHeight
                 val panel:@Composable (Modifier)->Unit={mod->SwipeFrame(Pair(song.id,lyrics),{if(it>0)!lyrics else lyrics},{lyrics=it>0},mod,retainedPane=if(lyrics)1 else 0){step->
                     val show=if(step==0)lyrics else !lyrics
                     if(show)SyncedLyrics(song,preview=step!=0) else BoxWithConstraints(Modifier.fillMaxSize()) {
                         val mini=(96*LocalDensity.current.fontScale).dp;val art=minOf(maxWidth,maxOf(100.dp,maxHeight-mini-32.dp),400.dp)
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom=12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                            Box(Modifier.quietClick(step==0) {lyrics=true}){Cover(song.cover,art,28.dp,modifier=if(step==0)Modifier.playerHero("artwork",true)else Modifier){bitmap->if(seed==null)scope.launch {try {seed=artworkSeed(bitmap)}catch(e:CancellationException){throw e}catch(_:Exception){}}}}
+                            Box(Modifier.quietClick(step==0) {lyrics=true}){Cover(song.cover,art,28.dp,modifier=if(step==0)Modifier.playerHero("artwork",true)else Modifier,onBitmap=tint)}
                             Spacer(Modifier.height(20.dp));Box(Modifier.fillMaxWidth().height(mini).quietClick(step==0) {lyrics=true}){MiniLyricText(song)}
                         }
                     }
                 }}
-                if(wide)Row(Modifier.fillMaxSize()){panel(Modifier.weight(.44f).fillMaxHeight());Spacer(Modifier.width(32.dp));Column(Modifier.weight(.56f).fillMaxHeight().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.Bottom){PlayerControls(song,lyrics){lyrics=!lyrics};Spacer(Modifier.height(12.dp))}}
-                else Column {panel(Modifier.weight(1f));Spacer(Modifier.height(12.dp));Column(Modifier.heightIn(max=height*.55f).verticalScroll(rememberScrollState()).padding(bottom=12.dp)){PlayerControls(song,lyrics){lyrics=!lyrics}}}
+                Column {panel(Modifier.weight(1f));Spacer(Modifier.height(12.dp));Column(Modifier.heightIn(max=height*.55f).verticalScroll(rememberScrollState()).padding(bottom=12.dp)){PlayerControls(song,lyrics){lyrics=!lyrics}}}
             }
         }
     }}
 }}
-@Composable private fun PlayerControls(song:Song,lyrics:Boolean,toggleLyrics:()->Unit) {
+@Composable private fun PlayerControls(song:Song,lyrics:Boolean,toggleLyrics:(()->Unit)?) {
     val ui=LocalUi.current;val p=ui.app.playback;val state by p.state.collectAsState();val c=MaterialTheme.colorScheme
     state.error?.let {message->Surface(Modifier.padding(top=12.dp),color=c.errorContainer,shape=RoundedCornerShape(16.dp)){Row(Modifier.padding(start=12.dp,end=4.dp,top=8.dp,bottom=8.dp),verticalAlignment=Alignment.CenterVertically){Text(message,Modifier.weight(1f),color=c.onErrorContainer,style=MaterialTheme.typography.bodyMedium);TextButton(hapticClick({ui.run {p.toggle()}})){Text("重试")}}}}
     PlayerSeekBar(song);Spacer(Modifier.height(8.dp))
@@ -298,7 +320,7 @@ import kotlin.math.*
     Spacer(Modifier.height(12.dp));val tasks by ui.app.downloads.tasks.collectAsState();val active=ui.app.downloads.owner==(ui.app.api.session?.id ?: "anonymous")&&tasks.any {it.song.id==song.id&&it.status in listOf(DownloadStatus.Waiting,DownloadStatus.Running)}
     val resolved by p.resolved.collectAsState();val local=resolved?.first==song.id&&android.net.Uri.parse(resolved?.second).scheme in listOf("file","content")
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceAround) {
-        ActionIcon(if(lyrics)Icons.Filled.Lyrics else Icons.Outlined.Lyrics,if(lyrics)"显示封面" else "同步歌词",action=toggleLyrics)
+        if (toggleLyrics != null) ActionIcon(if(lyrics)Icons.Filled.Lyrics else Icons.Outlined.Lyrics,if(lyrics)"显示封面" else "同步歌词",action=toggleLyrics)
         ActionIcon(Icons.Rounded.ChatBubbleOutline,"歌曲评论"){ui.go(Screen("comments",data=song))}
         if(active)Box(Modifier.size(48.dp).quietClick{ui.run{ui.app.downloads.cancelAll()}}.semantics{contentDescription=if(tasks.size>1)"取消全部下载"else "取消下载"},contentAlignment=Alignment.Center){CircularProgressIndicator(Modifier.size(24.dp),strokeWidth=2.dp,strokeCap=androidx.compose.ui.graphics.StrokeCap.Square);Icon(Icons.Rounded.Close,null,Modifier.size(14.dp))}
         else ActionIcon(if(local)Icons.Rounded.DownloadDone else Icons.Rounded.Download,if(local)"已下载到本机"else "下载歌曲",enabled=!local){downloadChoice(ui,song)}
