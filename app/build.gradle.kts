@@ -13,8 +13,8 @@ android {
         applicationId = "com.green.music"
         minSdk = 24
         targetSdk = 36
-        versionCode = 66
-        versionName = "1.4.1"
+        versionCode = 67
+        versionName = "1.4.2"
         ndk { abiFilters += "arm64-v8a" }
     }
     val signingRoot = rootProject.file(".local/signing")

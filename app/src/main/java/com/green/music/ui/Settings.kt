@@ -63,11 +63,11 @@ import com.green.music.data.*
         SettingsSectionCard {
             PreferenceRow("检查更新", icon = Icons.Outlined.SystemUpdate) { appInfo.check() }
             SectionDivider()
-            PreferenceRow("关于应用", "版本 ${BuildConfig.VERSION_NAME}", Icons.Outlined.Info) { appInfo.about() }
-            SectionDivider()
             PreferenceRow("开放源代码许可", icon = Icons.Outlined.Description) { appInfo.licenses() }
             SectionDivider()
             PreferenceRow("隐私政策", icon = Icons.Outlined.PrivacyTip) { appInfo.privacy() }
+            SectionDivider()
+            PreferenceRow("关于应用", "版本 ${BuildConfig.VERSION_NAME}（${BuildConfig.VERSION_CODE}）", Icons.Outlined.Info) { appInfo.about() }
         }
         Text("音乐版权归各权利人所有。可播放音源与音质由 QQ 音乐账号、会员和地区权限决定。",Modifier.padding(horizontal=8.dp,vertical=24.dp),style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center)
     }
