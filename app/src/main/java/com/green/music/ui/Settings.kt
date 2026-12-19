@@ -34,6 +34,7 @@ import com.green.music.data.*
     ReviewPage(title){insets->Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top=insets.calculateTopPadding()+12.dp,bottom=insets.calculateBottomPadding()+bottom).padding(horizontal=16.dp),content=content)}
 }
 @Composable fun SettingsScreen() {
+    val appInfo = dev.chengeeker.appinfo.rememberAppInfo()
     val ui=LocalUi.current;val session by ui.app.auth.session.collectAsState()
     SettingsBody("设置",bottom=24.dp) {
         Spacer(Modifier.height(24.dp));SectionHeading("外观与交互");SettingsSectionCard {
@@ -57,7 +58,17 @@ import com.green.music.data.*
             }
             SectionDivider();PreferenceRow("WebDAV备份",icon=Icons.Outlined.CloudSync){ui.go(Screen("webdav"))}
         }
-        Spacer(Modifier.height(24.dp));SectionHeading("关于");SettingsSectionCard {PreferenceRow("GreenMusic", "${BuildConfig.VERSION_NAME} · QQ 音乐第三方客户端",Icons.Rounded.MusicNote,trailing={}){};SectionDivider();PreferenceRow("开源许可","Lilt · AGPL-3.0 / Review · MIT",Icons.Outlined.Description){ui.go(Screen("licenses"))}}
+        Spacer(Modifier.height(24.dp))
+        SectionHeading("关于与支持")
+        SettingsSectionCard {
+            PreferenceRow("检查更新", icon = Icons.Outlined.SystemUpdate) { appInfo.check() }
+            SectionDivider()
+            PreferenceRow("关于应用", "版本 ${BuildConfig.VERSION_NAME}", Icons.Outlined.Info) { appInfo.about() }
+            SectionDivider()
+            PreferenceRow("开放源代码许可", icon = Icons.Outlined.Description) { appInfo.licenses() }
+            SectionDivider()
+            PreferenceRow("隐私政策", icon = Icons.Outlined.PrivacyTip) { appInfo.privacy() }
+        }
         Text("音乐版权归各权利人所有。可播放音源与音质由 QQ 音乐账号、会员和地区权限决定。",Modifier.padding(horizontal=8.dp,vertical=24.dp),style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center)
     }
 }
