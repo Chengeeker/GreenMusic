@@ -34,7 +34,7 @@ import com.green.music.data.*
     ReviewPage(title){insets->Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top=insets.calculateTopPadding()+12.dp,bottom=insets.calculateBottomPadding()+bottom).padding(horizontal=16.dp),content=content)}
 }
 @Composable fun SettingsScreen() {
-    val appInfo = dev.chengeeker.appinfo.rememberAppInfo()
+    val appInfo = dev.chengeeker.appinfo.rememberAppInfo(LocalUi.current::haptic)
     val ui=LocalUi.current;val session by ui.app.auth.session.collectAsState()
     SettingsBody("设置",bottom=24.dp) {
         Spacer(Modifier.height(24.dp));SectionHeading("外观与交互");SettingsSectionCard {
